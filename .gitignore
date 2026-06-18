@@ -1,0 +1,7 @@
+# This repo is PUBLIC. Audit reports are deep internal disclosures and must not
+# be published here — the skill writes them into the consuming (parent) project.
+# Ignore everything in reports/ except the template and keepfile, so a real
+# audit can never be committed into this public repo by accident.
+reports/*
+!reports/.gitkeep
+!reports/README.md
