@@ -5,9 +5,9 @@ description: >-
   a target the user chooses — a feature, module, process, config, or subsystem.
   Challenges every requirement (and demands a named owner for each), tries hard
   to delete each part, and only then simplifies, accelerates, and automates — in
-  that exact order. Produces a full markdown report under the skill's reports/
-  directory. The whole point is to stop teams optimizing or automating things
-  that should not exist.
+  that exact order. Produces a full markdown report written into the consuming
+  (parent) project, not into this public skill repo. The whole point is to stop
+  teams optimizing or automating things that should not exist.
 when_to_use: >-
   Trigger when the user says "run Elon's algorithm", "apply the 5-step
   algorithm", "make the requirements less dumb", "what can we delete here", "audit
@@ -129,16 +129,29 @@ times, review/approval latency, iteration speed.
 
 ### Write the report
 
-Write the full report to:
+> **⚠️ Privacy: this skill repo is PUBLIC.** An Elon-algorithm report is, by
+> design, a deep internal disclosure — it enumerates every requirement (and
+> *names owners*), every file, table, config knob, and process step of the
+> audited subsystem. That is exactly the content you must **not** publish.
+> **Never write a real audit into this submodule and commit it.** Anything
+> committed under this repo's `reports/` becomes public.
+
+Write the full report **into the consuming (parent) project**, never into this
+public submodule. Default to a path at the parent-project root such as:
 
 ```
-reports/YYYY-MM-DD-<short-target-slug>.md
+<parent-project-root>/ai/audits/YYYY-MM-DD-<short-target-slug>.md
 ```
 
-inside this skill's directory (it's a submodule — committing the report commits
-it to the skill repo, not the parent project). Use the date from the session
-context, not a guessed one. Structure the file in the rigid step order with a
-final summary:
+The report is a deliberate, local artifact: place it where the parent project
+keeps internal docs and let that project's own `.gitignore` / private-repo
+policy decide whether it is tracked. If the parent has no obvious audits
+location, ask the operator where to put it rather than defaulting into this repo.
+
+This skill's own `reports/` directory is a **gitignored local scratch space**
+(see `reports/README.md`); it holds only the checked-in template, never real
+audits. Use the date from the session context, not a guessed one. Structure the
+file in the rigid step order with a final summary:
 
 - **Verdict:** what to delete, what survives, what to simplify/accelerate/automate.
 - **Deletion accounting:** proposed vs. expected add-back (the ~10% check).
