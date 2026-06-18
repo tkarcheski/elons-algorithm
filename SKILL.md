@@ -40,9 +40,12 @@ should have been questioned or deleted first.
 
 2. **Delete the part or the process step.** Try *hard* to delete each thing that
    survived step 1. The bias everywhere is "leave it in, just in case." Fight it.
-   **Accounting rule: if you don't later add back at least ~10% of what you
-   deleted, you didn't delete enough.** Deleting too little is the default
-   failure; deleting too much (and adding a bit back) is the target.
+   **Accounting rule (heuristic floor): if you don't later add back at least
+   ~10% of what you deleted, you probably didn't delete enough.** Deleting too
+   little is the default failure; deleting too much (and adding a bit back) is
+   the target. The ~10% is measured in a single declared unit — see
+   [The ~10% add-back rule, defined](#the-10-add-back-rule-defined) for what it
+   counts and how, so the ratio is reproducible rather than ad-hoc.
 
 3. **Simplify or optimize** — but only what survived steps 1 and 2. Do not
    optimize a part you should have deleted. This is where smart engineers burn
@@ -112,11 +115,81 @@ loudly.
 
 | Part / step | What breaks if deleted | Can we delete? | Add-back? |
 |---|---|---|---|
-| ... | concrete consequence | yes / no / try it | none / partial |
+| ... | concrete consequence | yes / no / try it | none / partial / replacement |
 
-Track the deletion accounting: total proposed for deletion, and how much you
-expect to add back. If add-back is far below ~10%, push harder — you're being
-timid.
+#### The ~10% add-back rule, defined
+
+The add-back check is the gate that answers *"did you delete enough?"* For it to
+be falsifiable — for two honest auditors to compute the **same** ratio on the
+same change — the unit and the rules below are mandatory. Do **not** improvise a
+new "construct count" per audit; that makes the percentage whatever you want it
+to be.
+
+**(a) The counting unit.** Count deletions and add-backs in **one declared unit,
+fixed at the start of Step 2: an entry on the Step-2 inventory** (the
+"Parts & process steps" list you built above — one component, function, file,
+dependency, config knob, manual step, or pipeline stage = **one count of 1**).
+The *same* unit is the denominator (things deleted) and the numerator (things
+added back). Never mix granularities — do not tally a whole subsystem and a
+single config line each as "1," and do not switch to lines, targets, or
+"constructs" partway through. If a part is genuinely composite and you want to
+count its internals, decompose it into inventory entries *before* Step 2 and
+count those entries; declare that choice once and apply it to both sides.
+
+  - **Denominator** = number of inventory entries you mark **delete** (verdict
+    "yes") in the table above.
+  - **Numerator** = number of inventory entries you **add back** (see (b)).
+  - **Ratio** = numerator ÷ denominator. The floor is **~10%**.
+
+**(b) What counts as "add-back."** Add-back is narrow on purpose:
+
+  - **Counts as add-back:** re-introducing a deleted inventory entry, or adding a
+    *new* entry that **restores capability you deleted** — i.e. you cut
+    something, found you needed part of what it did, and put that capability
+    back. This is the "I deleted too much, walk one back" signal the rule exists
+    to detect.
+  - **Does *not* count as add-back:** a pure **consolidation/replacement that
+    loses no capability** — e.g. collapsing seven near-duplicate steps into one
+    parameterized step. That is a **Step-3 simplification**, not an add-back; the
+    seven still count as deletions, the one parameterized replacement does **not**
+    count toward the numerator. (Record it in Step 3.) Likewise, a *brand-new*
+    capability that wasn't there before is a feature, not an add-back — leave it
+    out of this ratio entirely.
+
+  Rule of thumb: if removing the new thing would lose capability that existed
+  *before* your deletions, it's add-back; if removing it would only re-introduce
+  duplication or bloat, it's simplification.
+
+**(c) It's a heuristic floor, not a target to hit — and it interacts with the
+*kind* of change.** ~10% is a smell test against timid deletion, not a quota:
+
+  - A **purge** (you're removing capability/parts outright) should land **near
+    ~10%** add-back. Zero add-back on a real purge is the classic "too timid"
+    signal — you almost certainly left something in "just in case."
+  - A **reorg / demotion / consolidation** (you're moving or merging things, not
+    removing capability) legitimately runs **well above ~10%**, and may approach
+    100%, because most of what you "deleted" reappears in a new shape. A high
+    ratio here is *expected* and is **not** evidence you were timid.
+
+  So state which kind of change each deletion is, and judge the ratio against
+  that. A 90% ratio on a reorg is fine; a 0% ratio on a purge is a red flag.
+
+**Worked micro-example.** Step-2 inventory has 12 entries. You mark 8 for
+deletion. Of those 8, two were near-duplicate manual steps and a third was a
+redundant config knob — you replace all three with one parameterized step that
+loses no capability: that's a **Step-3 consolidation**, contributing **0** to
+add-back (the 3 still count as deletions). Separately, after deleting a logging
+module you discover you genuinely needed its error-rate counter, so you add that
+capability back as one entry: that **is** add-back, **+1**. Ratio = **1 / 8 ≈
+13%** — above the ~10% floor, so the deletion isn't timid. (Counting the
+parameterized replacement as "add-back" would have inflated this to 4/8 = 50% and
+falsely signalled timidity — exactly the ad-hoc inflation this definition
+prevents.)
+
+Then track the accounting explicitly: declare the unit, give the denominator
+(entries deleted), the numerator (entries added back per (b)), the resulting
+ratio, and the change-kind from (c). If the ratio is far below ~10% on a purge,
+push harder — you're being timid.
 
 **Step 3 — Simplify/optimize.** Only survivors of Step 2. Concrete simplifications
 and optimizations, each tied to a survivor.
@@ -154,7 +227,10 @@ audits. Use the date from the session context, not a guessed one. Structure the
 file in the rigid step order with a final summary:
 
 - **Verdict:** what to delete, what survives, what to simplify/accelerate/automate.
-- **Deletion accounting:** proposed vs. expected add-back (the ~10% check).
+- **Deletion accounting:** the ~10% check stated in the declared unit — entries
+  deleted (denominator), entries added back (numerator, per the add-back
+  definition), the resulting ratio, and whether the change was a purge or a
+  reorg/consolidation (so the ratio is judged against the right expectation).
 - **Open questions / owners to chase:** the unnamed requirements and unjustified
   parts that need a human to answer "why".
 
@@ -167,8 +243,10 @@ file in the rigid step order with a final summary:
 | "Let me just optimize this part real quick." | Did it survive Step 2? If unsure, you skipped a step. |
 | "We should automate this manual step." | Not until it's questioned, deleted-tested, and simplified. |
 | "A smart/senior person set this requirement." | Smart people are wrong sometimes too, and get questioned least. |
-| "I deleted hardly anything — looks lean already." | If add-back is under ~10%, you didn't delete enough. |
+| "I deleted hardly anything — looks lean already." | On a purge, add-back under ~10% means you didn't delete enough. Count in inventory entries (see the add-back rule), not ad-hoc "constructs." |
 | "The legal/platform/security *team* requires it." | A team is not a name. Find the person. |
+| "Let me just count 'constructs' to get the add-back %." | Use the declared inventory-entry unit for both numerator and denominator. An ad-hoc per-audit unit makes the ~10% gate unfalsifiable. |
+| "This parameterized rewrite replaces 7 steps — that's add-back." | A consolidation that loses no capability is a Step-3 *simplification*, not add-back. Add-back restores capability you actually deleted. |
 
 ## Corollaries Musk attaches to the algorithm
 
